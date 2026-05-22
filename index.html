@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TallerTech — Inventario</title>
+<!-- PWA -->
+<meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111110"  media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TallerTech">
+<meta name="application-name" content="TallerTech">
+<meta name="description" content="Gestión de inventario para talleres de tecnología">
+<link rel="manifest" id="pwa-manifest">
+<style>
+:root{
+  --bg:#f5f5f3;--surface:#ffffff;--surface2:#f0efec;
+  --border:#e0ddd6;--border2:#c8c5bc;
+  --text:#1a1a18;--muted:#666660;--hint:#999992;
+  --accent:#2563eb;--accent-bg:#eff6ff;
+  --green:#16a34a;--green-bg:#f0fdf4;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --t0:#059669;--t0b:#d1fae5;--t0t:#064e3b;
+  --t1:#2563eb;--t1b:#dbeafe;--t1t:#1e3a8a;
+  --t2:#7c3aed;--t2b:#ede9fe;--t2t:#3b0764;
+  --t3:#ea580c;--t3b:#ffedd5;--t3t:#7c2d12;
+  --r:8px;--r-lg:12px;--r-xl:16px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#111110;--surface:#1c1c1a;--surface2:#252523;
+    --border:#302f2c;--border2:#48473f;
+    --text:#e8e8e4;--muted:#a0a09a;--hint:#686860;
+    --accent:#3b82f6;--accent-bg:#1e3a5f;
+    --green:#22c55e;--green-bg:#052e16;
+    --red:#f87171;--red-bg:#450a0a;
+    --amber:#fbbf24;--amber-bg:#431407;
+    --t0:#34d399;--t0b:#064e3b;--t0t:#a7f3d0;
+    --t1:#60a5fa;--t1b:#1e3a8a;--t1t:#bfdbfe;
+    --t2:#a78bfa;--t2b:#3b0764;--t2t:#ddd6fe;
+    --t3:#fb923c;--t3b:#7c2d12;--t3t:#fed7aa;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:var(--text);background:var(--bg);min-height:100vh}
+button,input,select{font-family:inherit;font-size:14px}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+.logo{font-size:15px;font-weight:600;flex-shrink:0;display:flex;align-items:center;gap:6px;color:var(--text)}
+.logo-icon{width:24px;height:24px;background:var(--text);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--surface);font-size:13px}
+.nav{display:flex;gap:2px;flex:1;overflow-x:auto}
+.nb{padding:5px 12px;border-radius:var(--r);border:none;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .1s}
+.nb:hover{background:var(--surface2);color:var(--text)}
+.nb.on{background:var(--surface2);color:var(--text);font-weight:500}
+.tr{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.badge{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;cursor:pointer;border:1px solid var(--red);opacity:.85}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.mute-btn{padding:4px 10px;border-radius:var(--r);border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.mute-btn:hover{border-color:var(--amber);color:var(--amber)}
+.out-btn{padding:4px 10px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.out-btn:hover{border-color:var(--red);color:var(--red)}
+.sync-btn{padding:4px 10px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.sync-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sync-btn.syncing{color:var(--accent);border-color:var(--accent)}
+.main{padding:24px 20px;max-width:1200px;margin:0 auto}
+.ptitle{font-size:20px;font-weight:600;margin-bottom:3px}
+.psub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:22px}
+.metric{background:var(--surface2);border-radius:var(--r);padding:12px 14px}
+.mval{font-size:24px;font-weight:600;line-height:1;margin-bottom:3px}
+.mlbl{font-size:12px;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:22px}
+.tc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;cursor:pointer;transition:border-color .15s,transform .15s;border-left:3px solid transparent}
+.tc:hover{border-color:var(--border2);transform:translateY(-1px)}
+.tcn{font-weight:600;font-size:14px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.tcd{font-size:12px;color:var(--muted);margin-bottom:12px}
+.tcst{display:flex;gap:16px}
+.tsv{font-size:18px;font-weight:600;line-height:1}.tsl{font-size:11px;color:var(--muted);margin-top:1px}
+.tb{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.srch{flex:1;min-width:160px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);outline:none}
+.srch:focus{border-color:var(--accent)}
+.fsel{padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);outline:none}
+.card-tbl{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+td{padding:9px 12px;font-size:13px}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.tag{display:inline-block;padding:2px 7px;border-radius:var(--r);font-size:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.sok{color:var(--green);font-weight:600}.swarn{color:var(--amber);font-weight:600}.sbad{color:var(--red);font-weight:600}
+.btn{padding:7px 14px;border-radius:var(--r);border:1px solid var(--border2);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:13px;transition:all .1s}
+.btn:hover{background:var(--surface2)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.pri:hover{opacity:.9}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.del:hover{color:var(--red);border-color:var(--red)}
+.ibt{width:26px;height:26px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;transition:all .1s;line-height:1}
+.ibt:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.ibt.del:hover{color:var(--red);border-color:var(--red)}
+.acts{display:flex;gap:4px}
+.sh{display:flex;align-items:center;gap:8px;margin:20px 0 12px}
+.sh span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);white-space:nowrap}
+.sh::after{content:'';flex:1;height:1px;background:var(--border)}
+.qm{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:16px}
+.qmlbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.qrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.qf{display:flex;flex-direction:column;gap:4px;flex:1;min-width:100px}
+.qfl{font-size:11px;color:var(--muted);font-weight:500}
+.qin{padding:7px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);color:var(--text);outline:none;width:100%}
+.qin:focus{border-color:var(--accent)}
+.qtyrow{display:flex}
+.qtb{width:30px;height:33px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:15px;cursor:pointer;line-height:1}
+.qtb:first-child{border-radius:var(--r) 0 0 var(--r)}
+.qtb:last-child{border-radius:0 var(--r) var(--r) 0}
+.qtn{width:44px;height:33px;border:1px solid var(--border);border-left:none;border-right:none;background:var(--surface2);color:var(--text);text-align:center;font-size:13px;font-weight:600;outline:none}
+.alert-row{background:var(--surface);border:1px solid var(--red);border-left:3px solid var(--red);border-radius:var(--r-lg);padding:11px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.alert-row.w{border-color:var(--amber);border-left-color:var(--amber)}
+.ai{flex:1}.an{font-weight:600;font-size:13px}.ad{font-size:12px;color:var(--muted);margin-top:1px}
+.as{font-size:17px;font-weight:600}
+.mov{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 13px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.mb{font-size:11px;font-weight:600;padding:3px 8px;border-radius:var(--r);flex-shrink:0}
+.mi2{flex:1;font-size:13px}.mdt{font-size:11px;color:var(--muted);flex-shrink:0;font-family:monospace}
+.tcc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;border-left:3px solid transparent}
+.tcrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tci{flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);color:var(--text);outline:none;font-size:13px}
+.tci:focus{border-color:var(--accent)}
+.tcdesc{width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);color:var(--muted);outline:none;font-size:12px}
+.nc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.mb2{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--r);padding:9px 13px;display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;color:var(--amber)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:24px;width:440px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.mt{font-size:16px;font-weight:600;margin-bottom:3px}
+.ms{font-size:13px;color:var(--muted);margin-bottom:18px}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.fr{margin-bottom:12px}
+.fl{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px}
+.fi{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface2);color:var(--text);outline:none;font-size:13px}
+.fi:focus{border-color:var(--accent)}
+.r2{display:flex;gap:10px}.r2 .fr{flex:1}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-lg);padding:9px 18px;font-size:13px;font-weight:500;z-index:300;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:36px 32px;width:380px;max-width:95vw}
+/* CONFIG PANEL */
+.cfg-panel{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--r-lg);padding:18px 20px;margin-bottom:20px}
+.cfg-panel p{font-size:13px;color:var(--amber);margin-bottom:10px}
+.cfg-input-row{display:flex;gap:8px}
+.cfg-input{flex:1;padding:8px 10px;border:1px solid var(--amber);border-radius:var(--r);background:var(--surface);color:var(--text);outline:none;font-size:13px;font-family:monospace}
+/* SPINNER */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+/* OFFLINE INDICATOR */
+.offline-bar{background:var(--amber-bg);border-bottom:1px solid var(--amber);padding:6px 20px;font-size:12px;color:var(--amber);text-align:center;display:none}
+.offline-bar.show{display:block}
+
+/* PWA INSTALL BANNER */
+.pwa-banner{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:14px 20px;z-index:400;align-items:center;gap:14px;box-shadow:0 -4px 20px rgba(0,0,0,.12)}
+.pwa-banner.show{display:flex}
+.pwa-icon-wrap{width:48px;height:48px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:24px}
+.pwa-text{flex:1}
+.pwa-text strong{display:block;font-size:14px;margin-bottom:2px}
+.pwa-text span{font-size:12px;color:var(--muted)}
+.pwa-actions{display:flex;gap:8px;flex-shrink:0}
+@media(max-width:480px){.pwa-banner{flex-wrap:wrap}.pwa-actions{width:100%;justify-content:flex-end}}
+/* Safe area for iOS */
+@supports(padding-bottom:env(safe-area-inset-bottom)){
+  .pwa-banner{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .topbar{padding-top:env(safe-area-inset-top)}
+}
+</style>
+</head>
+<body>
+
+<div id="offline-bar" class="offline-bar">
+  ⚠ Sin conexión con Google Sheets — los cambios se guardan localmente y se sincronizarán al reconectar
+</div>
+<div id="root"></div>
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   CONFIGURACIÓN — PEGA AQUÍ TU URL DE APPS SCRIPT
+══════════════════════════════════════════════════════ */
+const GAS_URL = ''; // <-- pega aquí tu URL de despliegue de Apps Script
+
+/* ══════════════════════════════════════════════════════
+   DATOS POR DEFECTO (solo para primera carga sin Sheets)
+══════════════════════════════════════════════════════ */
+const TC_DEF=[
+  {nombre:'Taller 1 – Electricidad',    desc:'Circuitos, cableado y medición eléctrica'},
+  {nombre:'Taller 2 – Electrónica',      desc:'Componentes, placas y soldadura'},
+  {nombre:'Taller 3 – Mecánica',         desc:'Herramientas manuales y torno'},
+  {nombre:'Taller 4 – Fabricación Digital',desc:'Impresión 3D, láser y CNC'},
+];
+const ITEMS_DEF=[
+  {n:'Cable eléctrico 1.5mm',cat:'Consumible',t:0,s:120,m:50,u:'m'},
+  {n:'Cable eléctrico 2.5mm',cat:'Consumible',t:0,s:35,m:40,u:'m'},
+  {n:'Bombilla LED E27',cat:'Componente',t:0,s:18,m:20,u:'ud'},
+  {n:'Interruptor simple',cat:'Componente',t:0,s:40,m:15,u:'ud'},
+  {n:'Base enchufe',cat:'Componente',t:0,s:5,m:10,u:'ud'},
+  {n:'Multímetro',cat:'Herramienta',t:0,s:12,m:8,u:'ud'},
+  {n:'Cinta aislante',cat:'Consumible',t:0,s:8,m:10,u:'rollo'},
+  {n:'Pila AA',cat:'Consumible',t:0,s:45,m:20,u:'ud'},
+  {n:'Resistencia 1kΩ',cat:'Componente',t:1,s:200,m:100,u:'ud'},
+  {n:'Condensador 100µF',cat:'Componente',t:1,s:50,m:50,u:'ud'},
+  {n:'LED rojo 5mm',cat:'Componente',t:1,s:80,m:60,u:'ud'},
+  {n:'Transistor NPN BC547',cat:'Componente',t:1,s:30,m:40,u:'ud'},
+  {n:'Arduino Uno',cat:'Placa',t:1,s:10,m:8,u:'ud'},
+  {n:'Soldadura estaño',cat:'Consumible',t:1,s:3,m:5,u:'rollo'},
+  {n:'Placa PCB perforada',cat:'Consumible',t:1,s:22,m:15,u:'ud'},
+  {n:'Cautín 30W',cat:'Herramienta',t:1,s:8,m:6,u:'ud'},
+  {n:'Tornillo M6x30',cat:'Consumible',t:2,s:150,m:80,u:'ud'},
+  {n:'Tuerca M6',cat:'Consumible',t:2,s:80,m:80,u:'ud'},
+  {n:'Llave fija 10mm',cat:'Herramienta',t:2,s:12,m:10,u:'ud'},
+  {n:'Broca HSS 5mm',cat:'Consumible',t:2,s:4,m:10,u:'ud'},
+  {n:'Aceite lubricante',cat:'Consumible',t:2,s:2,m:3,u:'bote'},
+  {n:'Lima plana media',cat:'Herramienta',t:2,s:9,m:6,u:'ud'},
+  {n:'Hoja de sierra',cat:'Consumible',t:2,s:8,m:15,u:'ud'},
+  {n:'Filamento PLA 1.75mm',cat:'Consumible',t:3,s:2,m:5,u:'kg'},
+  {n:'Filamento PETG 1.75mm',cat:'Consumible',t:3,s:1,m:3,u:'kg'},
+  {n:'Cinta de carrocero',cat:'Consumible',t:3,s:3,m:5,u:'rollo'},
+  {n:'Espátula rasqueta',cat:'Herramienta',t:3,s:4,m:3,u:'ud'},
+  {n:'Gafas protectoras',cat:'EPI',t:3,s:18,m:15,u:'ud'},
+  {n:'Guantes nitrilo M',cat:'EPI',t:3,s:25,m:30,u:'ud'},
+  {n:'Disco corte amoladora',cat:'Consumible',t:3,s:2,m:5,u:'ud'},
+].map((x,i)=>({...x,id:String(i)}));
+
+const USERS={
+  admin: {pass:'1234',rol:'admin',nombre:'Administrador'},
+  profe1:{pass:'1234',rol:'profe',nombre:'Profe García'},
+  profe2:{pass:'1234',rol:'profe',nombre:'Profe Martínez'},
+  profe3:{pass:'1234',rol:'profe',nombre:'Profe López'},
+  profe4:{pass:'1234',rol:'profe',nombre:'Profe Sánchez'},
+  profe5:{pass:'1234',rol:'profe',nombre:'Profe Romero'},
+};
+
+const TCOL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
+const TCBG=['var(--t0b)','var(--t1b)','var(--t2b)','var(--t3b)'];
+const TCTX=['var(--t0t)','var(--t1t)','var(--t2t)','var(--t3t)'];
+
+/* ══════════════════════════════════════════════════════
+   ESTADO GLOBAL
+══════════════════════════════════════════════════════ */
+let S={
+  user:null, gasUrl:GAS_URL,
+  talleres:TC_DEF.map(x=>({...x})),
+  items:ITEMS_DEF.map(x=>({...x})),
+  movs:[],
+  muted:false, syncing:false, lastSync:null, online:true,
+  sec:'talleres',
+  invQ:'',invCat:'',invTal:'',
+  mvQ:'',mvTipo:'',mvTal:'',
+  qmTal:0,qmMat:0,qmTipo:'salida',qmQty:1,qmNota:'',
+  modal:null,
+  tcN:TC_DEF.map(t=>t.nombre),tcD:TC_DEF.map(t=>t.desc),
+  miIdx:-1,miNom:'',miCat:'',miTal:0,miS:0,miM:5,miU:'',
+  mmIdx:null,mmTipo:'salida',mmQty:1,mmNota:'',
+};
+
+// Guardar URL en localStorage si el usuario la configura
+const savedUrl = localStorage.getItem('tt_gas_url');
+if(savedUrl) S.gasUrl = savedUrl;
+const savedMuted = localStorage.getItem('tt_muted');
+if(savedMuted) S.muted = savedMuted === 'true';
+
+/* ══════════════════════════════════════════════════════
+   CAPA DE DATOS — Google Apps Script API
+══════════════════════════════════════════════════════ */
+async function apiCall(action, payload={}) {
+  if(!S.gasUrl) return null;
+  try {
+    const res = await fetch(S.gasUrl, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify({action, ...payload})
+    });
+    const data = await res.json();
+    S.online = true;
+    document.getElementById('offline-bar').classList.remove('show');
+    return data;
+  } catch(e) {
+    S.online = false;
+    document.getElementById('offline-bar').classList.add('show');
+    return null;
+  }
+}
+
+async function syncFromSheets() {
+  if(!S.gasUrl){render();return;}
+  S.syncing = true; render();
+  const data = await apiCall('getAll');
+  if(data && data.ok) {
+    S.talleres = data.talleres || S.talleres;
+    S.items    = data.items    || S.items;
+    S.movs     = data.movs     || S.movs;
+    S.tcN = S.talleres.map(t=>t.nombre);
+    S.tcD = S.talleres.map(t=>t.desc);
+    S.lastSync = new Date().toLocaleTimeString('es-ES');
+  }
+  S.syncing = false; render();
+}
+
+async function pushItem(item) {
+  if(!S.gasUrl) return;
+  await apiCall('saveItem', {item});
+}
+
+async function deleteItemRemote(itemId) {
+  if(!S.gasUrl) return;
+  await apiCall('deleteItem', {itemId});
+}
+
+async function pushMov(mov) {
+  if(!S.gasUrl) return;
+  await apiCall('saveMov', {mov});
+}
+
+async function pushTaller(idx, nombre, desc) {
+  if(!S.gasUrl) return;
+  await apiCall('saveTaller', {idx, nombre, desc});
+}
+
+async function pushMuted(val) {
+  if(!S.gasUrl) return;
+  localStorage.setItem('tt_muted', val);
+  await apiCall('saveMuted', {muted: val});
+}
+
+// Auto-refresh cada 30 segundos cuando hay URL configurada
+setInterval(()=>{
+  if(S.user && S.gasUrl && !S.syncing) syncFromSheets();
+}, 30000);
+
+/* ══════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════ */
+let toastT=null;
+function toast(m){
+  const el=document.getElementById('toast');
+  el.textContent=m;el.style.display='block';
+  clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',2500);
+}
+function now(){return new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function scr(it){const r=it.m>0?it.s/it.m:2;return r<1?'sbad':r<1.5?'swarn':'sok';}
+function scl(it){const r=it.m>0?it.s/it.m:2;return r<1?'⛔ Bajo mínimo':r<1.5?'⚠ Atención':'✓ OK';}
+function chip(t){return`<span class="chip" style="background:${TCBG[t]};color:${TCTX[t]}">T${t+1}</span>`;}
+
+function applyMov(idx,tipo,qty,nota){
+  const it=S.items[idx];if(!it)return;
+  const prev=it.s;
+  if(tipo==='salida')it.s=Math.max(0,it.s-qty);
+  else if(tipo==='entrada')it.s+=qty;
+  else it.s=qty;
+  const mov={id:String(Date.now()),idx,itemId:it.id,name:it.n,taller:it.t,tipo,qty,prev,after:it.s,nota,fecha:now(),user:S.user.nombre};
+  S.movs.unshift(mov);
+  // Actualizar en Sheets de forma asíncrona (fire & forget)
+  pushMov(mov);
+  pushItem(it);
+}
+
+/* ══════════════════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════════════════ */
+function render(){
+  document.getElementById('root').innerHTML=S.user?appHtml():loginHtml();
+}
+
+/* LOGIN */
+function loginHtml(){
+  const needsCfg = !S.gasUrl;
+  return`
+<div class="login-wrap">
+  <div class="login-card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div class="logo-icon">⚙</div>
+      <span style="font-size:18px;font-weight:600">TallerTech</span>
+    </div>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:20px">Gestión de inventario · IES Tecnología</div>
+
+    ${needsCfg ? `
+    <div class="cfg-panel">
+      <p>⚙ <strong>Configura tu conexión a Google Sheets</strong> — pega la URL de despliegue de tu Apps Script:</p>
+      <div class="cfg-input-row">
+        <input class="cfg-input" id="gas-url-input" placeholder="https://script.google.com/macros/s/..." value="${S.gasUrl}">
+        <button class="btn pri sm" onclick="saveGasUrl()">Guardar</button>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--amber)">Sin URL funciona en modo local (sin sincronización)</div>
+    </div>
+    ` : `
+    <div style="background:var(--green-bg);border:1px solid var(--green);border-radius:var(--r);padding:8px 12px;margin-bottom:16px;font-size:12px;color:var(--green);display:flex;justify-content:space-between;align-items:center">
+      <span>✓ Conectado a Google Sheets</span>
+      <button class="btn sm" onclick="clearGasUrl()" style="font-size:11px;padding:2px 8px">Cambiar URL</button>
+    </div>
+    `}
+
+    <div class="fr"><label class="fl">Usuario</label><input class="fi" id="lu" value="admin" placeholder="usuario" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="fr"><label class="fl">Contraseña</label><input class="fi" id="lp" type="password" value="1234" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn pri" style="width:100%;justify-content:center;margin-bottom:14px" onclick="doLogin()">Entrar</button>
+    <div style="background:var(--surface2);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.9">
+      <strong style="color:var(--text)">admin / 1234</strong> → Administrador (todos los permisos)<br>
+      <strong style="color:var(--text)">profe1…profe5 / 1234</strong> → Profesor/a (todos los talleres)
+    </div>
+  </div>
+</div>`;}
+
+function saveGasUrl(){
+  const v=document.getElementById('gas-url-input').value.trim();
+  if(!v){alert('Pega la URL de Apps Script.');return;}
+  S.gasUrl=v;localStorage.setItem('tt_gas_url',v);toast('✓ URL guardada');render();
+}
+function clearGasUrl(){
+  S.gasUrl='';localStorage.removeItem('tt_gas_url');render();
+}
+
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value;
+  const info=USERS[u];
+  if(!info||info.pass!==p){alert('Usuario o contraseña incorrectos.');return;}
+  S.user={...info,login:u};
+  syncFromSheets();
+}
+function doLogout(){S.user=null;render();}
+
+/* APP SHELL */
+function appHtml(){
+  const isAdmin=S.user.rol==='admin';
+  const ac=S.items.filter(i=>i.s<i.m).length+S.items.filter(i=>i.s>=i.m&&i.s<i.m*1.5).length;
+  const NAV=[
+    {id:'talleres',l:'Talleres'},
+    {id:'inventario',l:'Inventario'},
+    {id:'movimientos',l:'Movimientos'},
+    {id:'compras',l:'Lista de Compras'},
+    ...(isAdmin?[{id:'alertas',l:'Alertas'},{id:'admin',l:'Administración'}]:[]),
+  ];
+  const avBg=isAdmin?TCBG[0]:TCBG[1];const avTx=isAdmin?TCTX[0]:TCTX[1];
+  const badgeH=(!S.muted&&ac>0)?`<span class="badge" onclick="goNav('alertas')">${ac} alerta${ac===1?'':'s'}</span>`:'';
+  const muteH=isAdmin?`<button class="mute-btn" onclick="toggleMute()">${S.muted?'🔕':'🔔'}</button>`:'';
+  const syncH=S.gasUrl?`<button class="sync-btn${S.syncing?' syncing':''}" onclick="syncFromSheets()" title="Sincronizar con Sheets">
+    <span class="${S.syncing?'spin':''}">⟳</span> ${S.syncing?'Sincronizando…':S.lastSync?`Sync ${S.lastSync}`:'Sincronizar'}
+  </button>`:'';
+
+  let body='';
+  if(S.sec==='talleres')   body=talleresSec();
+  if(S.sec==='inventario') body=inventarioSec();
+  if(S.sec==='movimientos')body=movimientosSec();
+  if(S.sec==='compras')    body=comprasSec();
+  if(S.sec==='alertas')    body=alertasSec();
+  if(S.sec==='admin')      body=adminSec();
+
+  return`
+<div>
+  <div class="topbar">
+    <div class="logo"><div class="logo-icon">⚙</div>TallerTech</div>
+    <nav class="nav">${NAV.map(n=>`<button class="nb${S.sec===n.id?' on':''}" onclick="goNav('${n.id}')">${n.l}</button>`).join('')}</nav>
+    <div class="tr">
+      ${syncH}${badgeH}${muteH}
+      <div class="av" style="background:${avBg};color:${avTx}">${S.user.login[0].toUpperCase()}</div>
+      <span style="font-size:13px;color:var(--muted)">${S.user.nombre}</span>
+      <button class="out-btn" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+  <div class="main">${body}</div>
+  ${S.modal?modalHtml():''}
+</div>`;}
+
+function goNav(id){S.sec=id;render();}
+function toggleMute(){S.muted=!S.muted;pushMuted(S.muted);toast(S.muted?'🔕 Alertas silenciadas':'🔔 Alertas activadas');render();}
+
+/* TALLERES */
+function talleresSec(){
+  const tot=S.items.length,bajos=S.items.filter(i=>i.s<i.m).length;
+  const aviso=S.items.filter(i=>i.s>=i.m&&i.s<i.m*1.5).length,ok=S.items.filter(i=>i.s>=i.m).length;
+  const mx=[
+    {v:tot,l:'Materiales',c:'var(--text)'},{v:ok,l:'Stock correcto',c:'var(--green)'},
+    {v:aviso,l:'Stock bajo',c:'var(--amber)'},{v:bajos,l:'Bajo mínimo',c:'var(--red)'},
+    {v:S.movs.length,l:'Movimientos',c:'var(--accent)'},
+  ];
+  const cards=S.talleres.map((t,i)=>{
+    const its=S.items.filter(x=>x.t===i);
+    const iok=its.filter(x=>x.s>=x.m).length,iav=its.filter(x=>x.s>=x.m&&x.s<x.m*1.5).length,ibaj=its.filter(x=>x.s<x.m).length;
+    const dot=ibaj>0&&!S.muted?`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red)"></span>`:'';
+    return`<div class="tc" style="border-left-color:${TCOL[i]}" onclick="irATaller(${i})">
+      <div class="tcn" style="color:${TCOL[i]}">${t.nombre} ${dot}</div>
+      <div class="tcd">${t.desc}</div>
+      <div class="tcst">
+        <div><div class="tsv" style="color:${TCOL[i]}">${its.length}</div><div class="tsl">total</div></div>
+        <div><div class="tsv" style="color:var(--green)">${iok}</div><div class="tsl">OK</div></div>
+        <div><div class="tsv" style="color:var(--amber)">${iav}</div><div class="tsl">aviso</div></div>
+        <div><div class="tsv" style="color:var(--red)">${ibaj}</div><div class="tsl">bajo</div></div>
+      </div>
+    </div>`;
+  }).join('');
+  return`<div class="ptitle">Talleres</div>
+    <div class="psub">Vista general · haz clic en un taller para ver su inventario</div>
+    <div class="metric-grid">${mx.map(m=>`<div class="metric"><div class="mval" style="color:${m.c}">${m.v}</div><div class="mlbl">${m.l}</div></div>`).join('')}</div>
+    <div class="tgrid">${cards}</div>`;}
+
+function irATaller(i){S.invTal=String(i);S.sec='inventario';render();}
+
+/* INVENTARIO */
+function inventarioSec(){
+  const isAdmin=S.user.rol==='admin';
+  const cats=[...new Set(S.items.map(i=>i.cat))].sort();
+  const qmItems=S.items.filter(i=>i.t===S.qmTal);
+  const rows=filteredItems().map(item=>{
+    const idx=S.items.indexOf(item);const sc=scr(item);const st=scl(item);
+    return`<tr>
+      <td><strong>${item.n}</strong></td><td><span class="tag">${item.cat}</span></td>
+      <td>${chip(item.t)}</td><td><span class="${sc}">${item.s}</span></td>
+      <td style="color:var(--muted)">${item.m}</td><td style="color:var(--muted)">${item.u}</td>
+      <td><span class="${sc}" style="font-size:12px">${st}</span></td>
+      <td><div class="acts">
+        <button class="ibt" onclick="openMovM(${idx})" title="Movimiento">⇅</button>
+        ${isAdmin?`<button class="ibt" onclick="openEditItem(${idx})" title="Editar">✎</button>
+        <button class="ibt del" onclick="borrarItem(${idx})" title="Eliminar">✕</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+  return`<div class="ptitle">Inventario</div>
+    <div class="psub">Todos los materiales · movimiento rápido integrado</div>
+    <div class="qm">
+      <div class="qmlbl">⚡ Movimiento rápido</div>
+      <div class="qrow">
+        <div class="qf"><span class="qfl">Taller</span>
+          <select class="qin" onchange="S.qmTal=parseInt(this.value);S.qmMat=0;render()">
+            ${S.talleres.map((t,i)=>`<option value="${i}"${i===S.qmTal?' selected':''}>${t.nombre.split('–')[0].trim()}</option>`).join('')}
+          </select></div>
+        <div class="qf"><span class="qfl">Material</span>
+          <select class="qin" id="qmmat" onchange="S.qmMat=parseInt(this.value)">
+            ${qmItems.length?qmItems.map(it=>{const idx=S.items.indexOf(it);return`<option value="${idx}"${idx===S.qmMat?' selected':''}>${it.n} (${it.s} ${it.u})</option>`;}).join(''):'<option>Sin materiales</option>'}
+          </select></div>
+        <div class="qf"><span class="qfl">Tipo</span>
+          <select class="qin" onchange="S.qmTipo=this.value">
+            <option value="salida"${S.qmTipo==='salida'?' selected':''}>↓ Salida</option>
+            <option value="entrada"${S.qmTipo==='entrada'?' selected':''}>↑ Entrada</option>
+            <option value="ajuste"${S.qmTipo==='ajuste'?' selected':''}>⟳ Ajuste</option>
+          </select></div>
+        <div class="qf"><span class="qfl">Cantidad</span>
+          <div class="qtyrow">
+            <button class="qtb" onclick="S.qmQty=Math.max(1,S.qmQty-1);document.getElementById('qmqty').value=S.qmQty">−</button>
+            <input class="qtn" id="qmqty" type="number" value="${S.qmQty}" min="1" onchange="S.qmQty=Math.max(1,parseInt(this.value)||1)">
+            <button class="qtb" onclick="S.qmQty++;document.getElementById('qmqty').value=S.qmQty">+</button>
+          </div></div>
+        <div class="qf"><span class="qfl">Nota</span>
+          <input class="qin" value="${S.qmNota}" placeholder="Práctica, rotura…" oninput="S.qmNota=this.value"></div>
+        <button class="btn pri" style="align-self:flex-end" onclick="doQM()">✓ Registrar</button>
+      </div></div>
+    <div class="tb">
+      <input class="srch" value="${S.invQ}" placeholder="Buscar material…" oninput="S.invQ=this.value;renderInvTb()">
+      <select class="fsel" onchange="S.invCat=this.value;renderInvTb()">
+        <option value="">Todas las categorías</option>
+        ${cats.map(c=>`<option value="${c}"${c===S.invCat?' selected':''}>${c}</option>`).join('')}
+      </select>
+      <select class="fsel" onchange="S.invTal=this.value;renderInvTb()">
+        <option value="">Todos los talleres</option>
+        ${S.talleres.map((t,i)=>`<option value="${i}"${String(i)===S.invTal?' selected':''}>${t.nombre}</option>`).join('')}
+      </select>
+      ${isAdmin?`<button class="btn pri" onclick="openAddItem()">＋ Añadir material</button>`:''}
+    </div>
+    <div class="card-tbl"><table>
+      <thead><tr><th>Material</th><th>Categoría</th><th>Taller</th><th>Stock</th><th>Mín.</th><th>Unidad</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody id="invtb">${rows||'<tr><td colspan="8"><div class="empty">Sin resultados</div></td></tr>'}</tbody>
+    </table></div>`;}
+
+function filteredItems(){
+  return S.items.filter(i=>{
+    const mQ=!S.invQ||i.n.toLowerCase().includes(S.invQ.toLowerCase())||i.cat.toLowerCase().includes(S.invQ.toLowerCase());
+    const mC=!S.invCat||i.cat===S.invCat;
+    const mT=S.invTal===''||i.t===parseInt(S.invTal);
+    return mQ&&mC&&mT;
+  });}
+
+function renderInvTb(){
+  const isAdmin=S.user.rol==='admin';
+  const tb=document.getElementById('invtb');if(!tb)return;
+  const rows=filteredItems().map(item=>{
+    const idx=S.items.indexOf(item);const sc=scr(item);const st=scl(item);
+    return`<tr>
+      <td><strong>${item.n}</strong></td><td><span class="tag">${item.cat}</span></td>
+      <td>${chip(item.t)}</td><td><span class="${sc}">${item.s}</span></td>
+      <td style="color:var(--muted)">${item.m}</td><td style="color:var(--muted)">${item.u}</td>
+      <td><span class="${sc}" style="font-size:12px">${st}</span></td>
+      <td><div class="acts">
+        <button class="ibt" onclick="openMovM(${idx})" title="Movimiento">⇅</button>
+        ${isAdmin?`<button class="ibt" onclick="openEditItem(${idx})" title="Editar">✎</button>
+        <button class="ibt del" onclick="borrarItem(${idx})" title="Eliminar">✕</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+  tb.innerHTML=rows||'<tr><td colspan="8"><div class="empty">Sin resultados</div></td></tr>';}
+
+function doQM(){
+  const sel=document.getElementById('qmmat');
+  const idx=parseInt(sel?sel.value:S.qmMat);
+  if(isNaN(idx)||idx<0||idx>=S.items.length)return;
+  applyMov(idx,S.qmTipo,S.qmQty,S.qmNota);
+  S.qmQty=1;S.qmNota='';toast('✓ Movimiento registrado');render();}
+
+/* MOVIMIENTOS */
+function movimientosSec(){
+  const f=S.movs.filter(m=>{
+    const mQ=!S.mvQ||m.name.toLowerCase().includes(S.mvQ.toLowerCase())||(m.nota||'').toLowerCase().includes(S.mvQ.toLowerCase());
+    const mT=!S.mvTipo||m.tipo===S.mvTipo;
+    const mTal=S.mvTal===''||m.taller===parseInt(S.mvTal);
+    return mQ&&mT&&mTal;
+  });
+  const bc={entrada:'var(--green-bg)',salida:'var(--red-bg)',ajuste:'var(--amber-bg)'};
+  const bct={entrada:'var(--green)',salida:'var(--red)',ajuste:'var(--amber)'};
+  const bi={entrada:'↑',salida:'↓',ajuste:'⟳'};
+  const rows=f.map(m=>{
+    const u=S.items.find(x=>x.id===m.itemId)?.u||S.items[m.idx]?.u||'';
+    return`<div class="mov">
+      <span class="mb" style="background:${bc[m.tipo]};color:${bct[m.tipo]}">${bi[m.tipo]} ${m.tipo}</span>
+      <div class="mi2"><strong>${m.name}</strong> ${chip(m.taller)}
+        ${m.nota?`<span style="color:var(--muted)"> · ${m.nota}</span>`:''}
+        <div style="font-size:12px;color:var(--muted);margin-top:1px">${m.prev}→${m.after} ${u} · ${m.user}</div>
+      </div>
+      <span class="mdt">${m.fecha}</span>
+    </div>`;
+  }).join('');
+  return`<div class="ptitle">Historial de movimientos</div>
+    <div class="psub">Registro de todas las entradas, salidas y ajustes</div>
+    <div class="tb">
+      <input class="srch" value="${S.mvQ}" placeholder="Buscar…" oninput="S.mvQ=this.value;render()">
+      <select class="fsel" onchange="S.mvTipo=this.value;render()">
+        <option value="">Todos los tipos</option>
+        <option value="entrada"${S.mvTipo==='entrada'?' selected':''}>Entradas</option>
+        <option value="salida"${S.mvTipo==='salida'?' selected':''}>Salidas</option>
+        <option value="ajuste"${S.mvTipo==='ajuste'?' selected':''}>Ajustes</option>
+      </select>
+      <select class="fsel" onchange="S.mvTal=this.value;render()">
+        <option value="">Todos los talleres</option>
+        ${S.talleres.map((t,i)=>`<option value="${i}"${String(i)===S.mvTal?' selected':''}>T${i+1}</option>`).join('')}
+      </select>
+    </div>
+    ${rows||'<div class="empty">No hay movimientos registrados</div>'}`;}
+
+/* COMPRAS */
+function comprasSec(){
+  const needed=S.items.filter(i=>i.s<i.m).map(i=>({...i,buy:Math.ceil(i.m*2-i.s),pct:i.m>0?i.s/i.m:0})).sort((a,b)=>a.pct-b.pct);
+  const rows=needed.map(i=>{
+    const [l,c]=i.pct<0.3?['🔴 Urgente','var(--red)']:i.pct<0.7?['🟡 Normal','var(--amber)']:['🟢 Recomendable','var(--green)'];
+    return`<tr><td><strong>${i.n}</strong></td><td>${chip(i.t)}</td>
+      <td><span class="sbad">${i.s}</span></td><td>${i.m}</td>
+      <td><strong style="color:var(--accent)">${i.buy}</strong></td>
+      <td style="color:var(--muted)">${i.u}</td>
+      <td><span style="color:${c};font-size:12px;font-weight:600">${l}</span></td></tr>`;
+  }).join('');
+  return`<div class="ptitle">Lista de Compras</div>
+    <div class="psub">Materiales bajo el stock mínimo · actualizada automáticamente</div>
+    <div class="card-tbl"><table>
+      <thead><tr><th>Material</th><th>Taller</th><th>Stock actual</th><th>Mínimo</th><th>A comprar</th><th>Unidad</th><th>Prioridad</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7"><div class="empty" style="color:var(--green)">✅ Todo el inventario está sobre el mínimo</div></td></tr>'}</tbody>
+    </table></div>
+    <div style="margin-top:12px"><button class="btn" onclick="exportarCompras()">⬇ Exportar .txt</button></div>`;}
+
+function exportarCompras(){
+  const needed=S.items.filter(i=>i.s<i.m);
+  if(!needed.length){alert('No hay materiales por debajo del mínimo.');return;}
+  let t='LISTA DE COMPRAS – TallerTech\n'+new Date().toLocaleDateString('es-ES')+'\n\n';
+  t+='MATERIAL'.padEnd(30)+'TALLER  STOCK  MÍN  COMPRAR  UNIDAD\n'+'─'.repeat(68)+'\n';
+  needed.forEach(i=>t+=i.n.padEnd(30)+`T${i.t+1}     ${i.s}    ${i.m}   ${Math.ceil(i.m*2-i.s)}      ${i.u}\n`);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='lista_compras.txt';a.click();}
+
+/* ALERTAS */
+function alertasSec(){
+  const bad=S.items.filter(i=>i.s<i.m),av=S.items.filter(i=>i.s>=i.m&&i.s<i.m*1.5);
+  const rows=[...bad.map(i=>({...i,lv:'bad'})),...av.map(i=>({...i,lv:'av'}))]
+    .sort((a,b)=>(a.s/a.m)-(b.s/b.m))
+    .map(item=>{
+      const idx=S.items.indexOf(item);const eb=item.lv==='bad';
+      return`<div class="alert-row${eb?'':' w'}">
+        <div style="font-size:18px">${eb?'⛔':'⚠️'}</div>
+        <div class="ai"><div class="an">${item.n}</div>
+          <div class="ad">${S.talleres[item.t].nombre} · Mín: ${item.m} ${item.u} · ${eb?'Por debajo del mínimo':'Próximo al mínimo'}</div>
+        </div>
+        <div class="as" style="color:${eb?'var(--red)':'var(--amber)'}">${item.s} ${item.u}</div>
+        <button class="btn sm" onclick="openMovM(${idx})">+ Reponer</button>
+      </div>`;
+    }).join('');
+  const mb=S.muted?`<div class="mb2">🔕 <span style="flex:1">Notificaciones silenciadas.</span><button class="btn sm" onclick="toggleMute()">Reactivar</button></div>`:'';
+  return`
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:3px">
+      <div class="ptitle">Alertas de stock</div>
+      <button class="btn" onclick="toggleMute()">${S.muted?'🔔 Activar alertas':'🔕 Silenciar alertas'}</button>
+    </div>
+    <div class="psub">Materiales que requieren atención</div>
+    ${mb}${rows||'<div class="empty" style="color:var(--green)">🎉 No hay alertas en este momento</div>'}`;}
+
+/* ADMIN */
+function adminSec(){
+  const tcCards=S.talleres.map((t,i)=>`
+    <div class="tcc" style="border-left-color:${TCOL[i]}">
+      <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Taller ${i+1}</div>
+      <div class="tcrow">
+        <input class="tci" id="tcn${i}" value="${S.tcN[i]}" placeholder="Nombre del taller">
+        <button class="btn pri sm" onclick="saveNombre(${i})">✓</button>
+      </div>
+      <input class="tcdesc" id="tcd${i}" value="${S.tcD[i]}" placeholder="Descripción breve">
+      <div style="text-align:right;margin-top:6px">
+        <button class="btn sm" onclick="saveDesc(${i})">Guardar descripción</button>
+      </div>
+    </div>`).join('');
+  const rows=S.items.map((item,idx)=>`<tr>
+    <td><strong>${item.n}</strong></td><td>${chip(item.t)}</td>
+    <td><span class="${scr(item)}">${item.s}</span></td>
+    <td style="color:var(--muted)">${item.m}</td>
+    <td><span class="tag">${item.cat}</span></td>
+    <td style="color:var(--muted)">${item.u}</td>
+    <td><div class="acts">
+      <button class="ibt" onclick="openEditItem(${idx})" title="Editar">✎</button>
+      <button class="ibt del" onclick="borrarItem(${idx})" title="Eliminar">✕</button>
+    </div></td>
+  </tr>`).join('');
+  return`<div class="ptitle">Administración</div>
+    <div class="psub">Configuración de talleres, alertas y materiales</div>
+    <div class="sh"><span>URL de Google Apps Script</span></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:4px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">URL de despliegue (se comparte con todos los dispositivos):</div>
+      <div style="display:flex;gap:8px">
+        <input class="fi" id="admin-gas-url" value="${S.gasUrl}" placeholder="https://script.google.com/macros/s/..." style="font-family:monospace;font-size:12px">
+        <button class="btn pri sm" onclick="saveGasUrlAdmin()">Guardar</button>
+        <button class="btn sm" onclick="syncFromSheets()">⟳ Forzar sync</button>
+      </div>
+    </div>
+    <div class="sh"><span>Nombres de los talleres</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:4px">${tcCards}</div>
+    <div class="sh"><span>Notificaciones de alerta</span></div>
+    <div class="nc">
+      <div style="flex:1">
+        <div style="font-weight:600;margin-bottom:3px;color:${S.muted?'var(--amber)':'var(--green)'}">${S.muted?'🔕 Alertas silenciadas':'🔔 Alertas activas'}</div>
+        <div style="font-size:12px;color:var(--muted)">Silenciadas: desaparece el badge de alertas y los indicadores en las tarjetas de taller.</div>
+      </div>
+      <button class="btn" onclick="toggleMute()">${S.muted?'🔔 Activar alertas':'🔕 Silenciar alertas'}</button>
+    </div>
+    <div class="sh"><span>Materiales del inventario</span></div>
+    <div class="tb">
+      <button class="btn pri" onclick="openAddItem()">＋ Nuevo material</button>
+    </div>
+    <div class="card-tbl"><table>
+      <thead><tr><th>Material</th><th>Taller</th><th>Stock</th><th>Mín.</th><th>Categoría</th><th>Unidad</th><th>Acciones</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;}
+
+function saveGasUrlAdmin(){
+  const v=document.getElementById('admin-gas-url').value.trim();
+  S.gasUrl=v;localStorage.setItem('tt_gas_url',v||'');
+  toast(v?'✓ URL guardada':'URL borrada');
+}
+
+function saveNombre(i){
+  const v=document.getElementById('tcn'+i).value.trim();
+  if(!v){alert('El nombre no puede estar vacío.');return;}
+  S.talleres[i].nombre=v;S.tcN[i]=v;
+  pushTaller(i,v,S.tcD[i]);
+  toast('Taller '+(i+1)+' renombrado');render();}
+
+function saveDesc(i){
+  S.talleres[i].desc=document.getElementById('tcd'+i).value.trim();
+  S.tcD[i]=S.talleres[i].desc;
+  pushTaller(i,S.tcN[i],S.tcD[i]);
+  toast('Descripción actualizada');render();}
+
+/* MODALES */
+function modalHtml(){
+  if(S.modal==='item'){
+    const isEdit=S.miIdx>=0;
+    return`<div class="ov" onclick="if(event.target===this)closeM()">
+      <div class="modal">
+        <div class="mt">${isEdit?'Editar material':'Nuevo material'}</div>
+        <div class="ms">Completa los datos del material</div>
+        <div class="fr"><label class="fl">Nombre</label><input class="fi" id="minom" value="${S.miNom}" placeholder="p.ej. Cable de red Cat6"></div>
+        <div class="fr"><label class="fl">Categoría</label><input class="fi" id="micat" value="${S.miCat}" placeholder="Consumible, Herramienta, EPI…"></div>
+        <div class="fr"><label class="fl">Taller</label><select class="fi" id="mital">${S.talleres.map((t,i)=>`<option value="${i}"${i===S.miTal?' selected':''}>${t.nombre}</option>`).join('')}</select></div>
+        <div class="r2">
+          <div class="fr"><label class="fl">Stock</label><input class="fi" id="mist" type="number" value="${S.miS}" min="0"></div>
+          <div class="fr"><label class="fl">Mínimo</label><input class="fi" id="mim" type="number" value="${S.miM}" min="0"></div>
+          <div class="fr"><label class="fl">Unidad</label><input class="fi" id="miu" value="${S.miU}" placeholder="ud, m, kg…"></div>
+        </div>
+        <div class="mf">
+          <button class="btn" onclick="closeM()">Cancelar</button>
+          <button class="btn pri" onclick="saveItem()">✓ Guardar</button>
+        </div>
+      </div></div>`;}
+  if(S.modal==='mov'){
+    const it=S.mmIdx!==null?S.items[S.mmIdx]:null;
+    return`<div class="ov" onclick="if(event.target===this)closeM()">
+      <div class="modal">
+        <div class="mt">Registrar movimiento</div>
+        <div class="ms">${it?`${it.n} · Stock actual: <strong>${it.s} ${it.u}</strong>`:''}</div>
+        <div class="fr"><label class="fl">Tipo</label>
+          <select class="fi" id="mmtipo">
+            <option value="salida"${S.mmTipo==='salida'?' selected':''}>↓ Salida (uso en práctica)</option>
+            <option value="entrada"${S.mmTipo==='entrada'?' selected':''}>↑ Entrada (reposición)</option>
+            <option value="ajuste"${S.mmTipo==='ajuste'?' selected':''}>⟳ Ajuste de inventario</option>
+          </select></div>
+        <div class="fr"><label class="fl">Cantidad</label>
+          <div class="qtyrow">
+            <button class="qtb" onclick="S.mmQty=Math.max(1,S.mmQty-1);document.getElementById('mmqty').value=S.mmQty">−</button>
+            <input class="qtn" id="mmqty" type="number" value="${S.mmQty}" min="1" onchange="S.mmQty=Math.max(1,parseInt(this.value)||1)">
+            <button class="qtb" onclick="S.mmQty++;document.getElementById('mmqty').value=S.mmQty">+</button>
+          </div></div>
+        <div class="fr"><label class="fl">Nota / motivo</label><input class="fi" id="mmnota" value="${S.mmNota}" placeholder="Práctica 3A, rotura…"></div>
+        <div class="mf">
+          <button class="btn" onclick="closeM()">Cancelar</button>
+          <button class="btn pri" onclick="saveMov()">✓ Registrar</button>
+        </div>
+      </div></div>`;}
+  return'';}
+
+function closeM(){S.modal=null;render();}
+function openMovM(idx){S.mmIdx=idx;S.mmTipo='salida';S.mmQty=1;S.mmNota='';S.modal='mov';render();}
+function openAddItem(){S.miIdx=-1;S.miNom='';S.miCat='';S.miTal=0;S.miS=0;S.miM=5;S.miU='';S.modal='item';render();}
+function openEditItem(idx){
+  const it=S.items[idx];
+  S.miIdx=idx;S.miNom=it.n;S.miCat=it.cat;S.miTal=it.t;S.miS=it.s;S.miM=it.m;S.miU=it.u;S.modal='item';render();}
+function borrarItem(idx){
+  if(confirm(`¿Eliminar "${S.items[idx].n}"?`)){
+    const id=S.items[idx].id;
+    S.items.splice(idx,1);
+    deleteItemRemote(id);
+    toast('Material eliminado');render();}}
+function saveItem(){
+  const nom=document.getElementById('minom').value.trim();
+  if(!nom){alert('El nombre es obligatorio.');return;}
+  const e={n:nom,cat:document.getElementById('micat').value.trim()||'General',
+    t:parseInt(document.getElementById('mital').value),
+    s:parseInt(document.getElementById('mist').value)||0,
+    m:parseInt(document.getElementById('mim').value)||0,
+    u:document.getElementById('miu').value.trim()||'ud'};
+  if(S.miIdx===-1){const item={...e,id:String(Date.now())};S.items.push(item);pushItem(item);}
+  else{S.items[S.miIdx]={...S.items[S.miIdx],...e};pushItem(S.items[S.miIdx]);}
+  S.modal=null;toast('Material guardado');render();}
+function saveMov(){
+  const tipo=document.getElementById('mmtipo').value;
+  const qty=parseInt(document.getElementById('mmqty').value)||1;
+  const nota=document.getElementById('mmnota').value.trim();
+  applyMov(S.mmIdx,tipo,qty,nota);
+  S.modal=null;toast('✓ Movimiento registrado');render();}
+
+
+/* ══════════════════════════════════════════════════════
+   PWA — Service Worker + Manifest + Install Banner
+══════════════════════════════════════════════════════ */
+
+// ── Generar icono SVG como Data URL ──────────────────
+function makePWAIcon(size) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <rect width="${size}" height="${size}" rx="${Math.round(size*0.22)}" fill="#2563eb"/>
+    <text x="50%" y="54%" font-size="${Math.round(size*0.52)}" font-family="-apple-system,sans-serif" font-weight="700" fill="white" text-anchor="middle" dominant-baseline="middle">⚙</text>
+  </svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+}
+
+// ── Inyectar manifest dinámico ────────────────────────
+(function injectManifest() {
+  const icon192 = makePWAIcon(192);
+  const icon512 = makePWAIcon(512);
+
+  const manifest = {
+    name: 'TallerTech — Inventario',
+    short_name: 'TallerTech',
+    description: 'Gestión de inventario para talleres de tecnología IES',
+    start_url: './',
+    display: 'standalone',
+    orientation: 'any',
+    background_color: '#ffffff',
+    theme_color: '#2563eb',
+    lang: 'es',
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+      { src: icon512, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+    ],
+    categories: ['productivity', 'education'],
+    shortcuts: [
+      { name: 'Inventario', short_name: 'Inventario', url: './?sec=inventario', description: 'Ver inventario total' },
+      { name: 'Movimiento rápido', short_name: 'Movimiento', url: './?sec=inventario', description: 'Registrar movimiento' },
+      { name: 'Lista de Compras', short_name: 'Compras', url: './?sec=compras', description: 'Ver lista de compras' }
+    ]
+  };
+
+  const blob = new Blob([JSON.stringify(manifest)], {type: 'application/manifest+json'});
+  const url  = URL.createObjectURL(blob);
+  document.getElementById('pwa-manifest').href = url;
+
+  // Apple touch icon
+  const link = document.createElement('link');
+  link.rel   = 'apple-touch-icon';
+  link.href  = makePWAIcon(180);
+  document.head.appendChild(link);
+})();
+
+// ── Registrar Service Worker inline ──────────────────
+(function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+
+  const swCode = `
+const CACHE = 'tallertech-v1';
+const ASSETS = [location.href || '/'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  // Pasar peticiones POST directamente (Apps Script)
+  if (e.request.method !== 'GET') return;
+  // Pasar peticiones a dominios externos directamente
+  if (!e.request.url.startsWith(self.location.origin)) return;
+
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
+  );
+});
+`;
+
+  const swBlob = new Blob([swCode], {type: 'application/javascript'});
+  const swURL  = URL.createObjectURL(swBlob);
+
+  navigator.serviceWorker.register(swURL, {scope: './'})
+    .then(reg => {
+      console.log('[TallerTech] Service Worker registrado', reg.scope);
+    })
+    .catch(err => console.warn('[TallerTech] SW no disponible:', err));
+})();
+
+// ── Banner de instalación ─────────────────────────────
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Solo mostrar si no fue descartado antes
+  if (!localStorage.getItem('tt_pwa_dismissed')) {
+    document.getElementById('pwa-banner').classList.add('show');
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('pwa-banner').classList.remove('show');
+  deferredInstallPrompt = null;
+  toast('✓ TallerTech instalada correctamente');
+});
+
+function installPWA() {
+  if (!deferredInstallPrompt) {
+    // iOS: mostrar instrucciones manuales
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIOS) {
+      alert('En iPhone/iPad:\n\n1. Pulsa el botón Compartir (⬆) en Safari\n2. Desplázate y selecciona "Añadir a inicio"\n3. Pulsa "Añadir"');
+    } else {
+      alert('Para instalar:\n- Chrome/Edge: busca el icono ⊕ en la barra de direcciones\n- O usa el menú del navegador → "Instalar aplicación"');
+    }
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(result => {
+    if (result.outcome === 'accepted') {
+      document.getElementById('pwa-banner').classList.remove('show');
+    }
+    deferredInstallPrompt = null;
+  });
+}
+
+function dismissPWA() {
+  document.getElementById('pwa-banner').classList.remove('show');
+  localStorage.setItem('tt_pwa_dismissed', '1');
+}
+
+// Mostrar banner en iOS aunque no haya beforeinstallprompt
+(function checkIOSInstall() {
+  const isIOS         = /iphone|ipad|ipod/i.test(navigator.userAgent.toLowerCase());
+  const isStandalone  = ('standalone' in window.navigator) && window.navigator.standalone;
+  const wasDismissed  = localStorage.getItem('tt_pwa_dismissed');
+  if (isIOS && !isStandalone && !wasDismissed) {
+    setTimeout(() => {
+      document.getElementById('pwa-banner').classList.add('show');
+    }, 3000);
+  }
+})();
+
+render();
+</script>
+
+<!-- PWA Install Banner -->
+<div id="pwa-banner" class="pwa-banner">
+  <div class="pwa-icon-wrap">⚙</div>
+  <div class="pwa-text">
+    <strong>Instalar TallerTech</strong>
+    <span>Añadir a pantalla de inicio para acceso rápido sin navegador</span>
+  </div>
+  <div class="pwa-actions">
+    <button class="btn sm" onclick="dismissPWA()">Ahora no</button>
+    <button class="btn pri sm" onclick="installPWA()">Instalar</button>
+  </div>
+</div>
+</body>
+</html>
